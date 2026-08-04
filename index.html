@@ -1,763 +1,566 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FaceSweep - Find Your Photos Online</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        .gradient-bg { background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%); }
-        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
-        .pulse-ring { animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
-        @keyframes pulse-ring { 0% { transform: scale(0.8); opacity: 0.8; } 100% { transform: scale(2); opacity: 0; } }
-        .fade-in { animation: fadeIn 0.5s ease-in; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        .shimmer { background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent); background-size: 200% 100%; animation: shimmer 2s infinite; }
-        @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
-    </style>
-<base target="_blank">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FaceSweep — Reverse Image Search Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .gradient-bg { background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%); }
+    .glass { background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+    .fade-in { animation: fadeIn 0.4s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
 </head>
 <body class="gradient-bg text-white min-h-screen">
-    <div id="root"></div>
-
-    <script type="text/babel">
-        const { useState, useRef } = React;
-
-        const Icon = ({ name, size = 24, className = "" }) => {
-            const icons = {
-                camera: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>,
-                search: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
-                shield: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
-                upload: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>,
-                check: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
-                alert: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>,
-                globe: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
-                fileText: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>,
-                trash: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>,
-                eye: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>,
-                x: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
-                copy: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>,
-                download: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
-                zap: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
-                user: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
-                lock: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>,
-                externalLink: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>,
-                refresh: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-            };
-            return <span className={className}>{icons[name] || null}</span>;
-        };
-
-        const generateMockResults = () => [
-            { id: 1, url: "https://linkedin.com/in/john-doe-photos", platform: "LinkedIn", type: "Professional Headshot", postedBy: "self", confidence: 98, thumbnail: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop", category: "self", dateFound: "2024-03-15", description: "Professional headshot used on LinkedIn profile" },
-            { id: 2, url: "https://facebook.com/events/company-retreat-2023", platform: "Facebook", type: "Group Photo - Company Retreat", postedBy: "other", confidence: 87, thumbnail: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=200&h=200&fit=crop", category: "others", dateFound: "2023-08-22", description: "Tagged in company retreat photo by colleague" },
-            { id: 3, url: "https://news.site/article/local-business-award", platform: "News Site", type: "Award Ceremony Photo", postedBy: "other", confidence: 92, thumbnail: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop", category: "news", dateFound: "2024-01-10", description: "Featured in local business award article" },
-            { id: 4, url: "https://instagram.com/p/xyz123", platform: "Instagram", type: "Casual Photo", postedBy: "self", confidence: 95, thumbnail: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&h=200&fit=crop", category: "self", dateFound: "2024-02-28", description: "Personal Instagram post from vacation" },
-            { id: 5, url: "https://spokeo.com/john-doe-profile", platform: "Spokeo", type: "Aggregated Profile Image", postedBy: "unknown", confidence: 76, thumbnail: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&h=200&fit=crop", category: "broker", dateFound: "2024-05-01", description: "Data broker site scraped from public records" },
-            { id: 6, url: "https://company-website.com/about/team", platform: "Company Site", type: "Team Page Photo", postedBy: "other", confidence: 89, thumbnail: "https://images.unsplash.com/photo-1519345182560-5f6668d92f61?w=200&h=200&fit=crop", category: "company", dateFound: "2023-11-15", description: "Employee team page photo on company website" },
-            { id: 7, url: "https://twitter.com/oldaccount/status/123", platform: "Twitter/X", type: "Old Profile Picture", postedBy: "self", confidence: 82, thumbnail: "https://images.unsplash.com/photo-1463453091185-61582044d556?w=200&h=200&fit=crop", category: "self", dateFound: "2022-06-30", description: "Old profile picture from archived account" },
-            { id: 8, url: "https://radaris.com/p/john/doe", platform: "Radaris", type: "Public Record Photo", postedBy: "unknown", confidence: 71, thumbnail: "https://images.unsplash.com/photo-1504257432389-52343af06ae3?w=200&h=200&fit=crop", category: "broker", dateFound: "2024-04-12", description: "People search engine aggregated photo" },
-            { id: 9, url: "https://tiktok.com/@user/video/456", platform: "TikTok", type: "Video Thumbnail", postedBy: "other", confidence: 65, thumbnail: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&h=200&fit=crop", category: "others", dateFound: "2024-06-20", description: "Background appearance in someone else's TikTok video" },
-            { id: 10, url: "https://flickr.com/photos/user/789", platform: "Flickr", type: "Event Photo", postedBy: "other", confidence: 78, thumbnail: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop", category: "others", dateFound: "2023-09-05", description: "Photo from tech conference uploaded by attendee" }
-        ];
-
-        const removalTemplates = {
-            gdpr: `Subject: Data Erasure Request Under GDPR Article 17
-
-To whom it may concern,
-
-I am writing to request the immediate removal of my personal image(s) from your website/platform pursuant to my rights under Article 17 of the General Data Protection Regulation (GDPR).
-
-The image(s) in question can be found at: [URL]
-
-I did not consent to the publication of this image and request its removal within 30 days as required by law.
-
-Please confirm receipt and deletion. Failure to comply will result in a complaint to the relevant supervisory authority.
-
-[Your Name]
-[Your Contact Information]
-[Date]`,
-
-            general: `Subject: Photo Removal Request
-
-Hi,
-
-I found a photo of me published on your site without my authorization.
-
-Photo URL: [URL]
-Page URL: [URL]
-
-I did not authorize the use of this image and am requesting its immediate removal. Per your privacy policy and terms of service, users have the right to request removal of unauthorized personal content.
-
-Please remove this image within 14 business days and confirm removal by reply.
-
-Thank you,
-[Your Name]
-[Date]`,
-
-            google: `Subject: Request to Remove Image from Google Search Results
-
-Use this URL to submit directly:
-https://support.google.com/websearch/troubleshooter/9685456
-
-Select: 'I want to remove personal info I see in Google Search results'
-Then: 'An image of me appears in search results'
-
-Fill in the URLs of the specific images you want removed:
-
-[URL]
-
-Additional context:
-This image appears without my consent and I request its removal from search results.`,
-
-            ccpa: `Subject: CCPA Data Deletion Request - Photo Removal
-
-To whom it may concern,
-
-Pursuant to the California Consumer Privacy Act (CCPA) and California Privacy Rights Act (CPRA), I hereby request the deletion of my personal information, specifically my photograph(s), from your platform.
-
-Image URL(s): [URL]
-
-I am a California resident and request complete deletion of this personal information within 45 days as required by law. Please confirm receipt of this request and provide written confirmation of deletion.
-
-[Your Name]
-[Your Address]
-[Date]`,
-
-            dmca: `Subject: DMCA Takedown Notice - Unauthorized Use of Photograph
-
-To: Copyright Agent / DMCA Designated Agent
-
-I am the copyright owner of the photograph(s) appearing on your website without authorization.
-
-1. Copyrighted work: Photograph of myself
-2. Infringing URL(s): [URL]
-3. My contact information: [Your Name, Address, Phone, Email]
-4. I have a good faith belief that use of the material is not authorized by me, my agent, or the law.
-5. I swear, under penalty of perjury, that the information in this notification is accurate.
-
-Please remove the infringing material immediately.
-
-[Your Signature]
-[Date]`
-        };
-
-        const App = () => {
-            const [step, setStep] = useState('upload');
-            const [uploadedImage, setUploadedImage] = useState(null);
-            const [facialProfile, setFacialProfile] = useState(null);
-            const [searchResults, setSearchResults] = useState([]);
-            const [selectedResults, setSelectedResults] = useState([]);
-            const [scanProgress, setScanProgress] = useState(0);
-            const [activeTab, setActiveTab] = useState('all');
-            const [showRemovalModal, setShowRemovalModal] = useState(false);
-            const [selectedTemplate, setSelectedTemplate] = useState('general');
-            const [copied, setCopied] = useState(false);
-            const [showProfileModal, setShowProfileModal] = useState(false);
-            const [sortBy, setSortBy] = useState('confidence');
-            const fileInputRef = useRef(null);
-
-            const handleImageUpload = (e) => {
-                const file = e.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = (event) => {
-                        setUploadedImage(event.target.result);
-                        generateFacialProfile();
-                    };
-                    reader.readAsDataURL(file);
-                }
-            };
-
-            const generateFacialProfile = () => {
-                setTimeout(() => {
-                    setFacialProfile({
-                        faceShape: "Oval with defined jawline",
-                        hair: "Dark brown, short textured crop, slight wave",
-                        eyes: "Hazel, almond-shaped, medium set",
-                        skinTone: "Medium warm undertone",
-                        features: "Light freckles across nose and cheeks, small scar above left eyebrow",
-                        age: "28-32 years",
-                        build: "Athletic build, broad shoulders",
-                        identifiers: "Wears rectangular glasses, often has light stubble"
-                    });
-                    setStep('profile');
-                }, 1800);
-            };
-
-            const startSearch = () => {
-                setStep('searching');
-                let progress = 0;
-                const interval = setInterval(() => {
-                    progress += Math.random() * 8;
-                    if (progress >= 100) {
-                        progress = 100;
-                        clearInterval(interval);
-                        setTimeout(() => {
-                            setSearchResults(generateMockResults());
-                            setStep('results');
-                        }, 800);
-                    }
-                    setScanProgress(Math.min(progress, 100));
-                }, 600);
-            };
-
-            const toggleSelection = (id) => {
-                setSelectedResults(prev => 
-                    prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
-                );
-            };
-
-            const selectAllInCategory = () => {
-                const categoryIds = filteredResults.map(r => r.id);
-                const allSelected = categoryIds.every(id => selectedResults.includes(id));
-                if (allSelected) {
-                    setSelectedResults(prev => prev.filter(id => !categoryIds.includes(id)));
-                } else {
-                    setSelectedResults(prev => [...new Set([...prev, ...categoryIds])]);
-                }
-            };
-
-            const generateRemoval = () => {
-                setShowRemovalModal(true);
-            };
-
-            const copyTemplate = () => {
-                const selectedUrls = searchResults.filter(r => selectedResults.includes(r.id)).map(r => r.url);
-                const template = removalTemplates[selectedTemplate];
-                const filled = template
-                    .replace(/\[URL\]/g, selectedUrls.join('\n'))
-                    .replace(/\[Your Name\]/g, 'Your Name')
-                    .replace(/\[Your Address\]/g, '123 Main St, City, State 12345')
-                    .replace(/\[Your Contact Information\]/g, 'your.email@example.com | (555) 123-4567')
-                    .replace(/\[Date\]/g, new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }));
-                navigator.clipboard.writeText(filled);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 2000);
-            };
-
-            const downloadReport = () => {
-                const report = {
-                    generatedAt: new Date().toISOString(),
-                    facialProfile,
-                    totalFound: searchResults.length,
-                    results: searchResults,
-                    selectedForRemoval: searchResults.filter(r => selectedResults.includes(r.id)),
-                    summary: {
-                        selfPosted: searchResults.filter(r => r.category === 'self').length,
-                        byOthers: searchResults.filter(r => r.category === 'others').length,
-                        companySites: searchResults.filter(r => r.category === 'company').length,
-                        newsMedia: searchResults.filter(r => r.category === 'news').length,
-                        dataBrokers: searchResults.filter(r => r.category === 'broker').length
-                    }
-                };
-                const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `facesweep-report-${Date.now()}.json`;
-                a.click();
-            };
-
-            const filteredResults = activeTab === 'all' ? searchResults : searchResults.filter(r => r.category === activeTab);
-
-            const sortedResults = [...filteredResults].sort((a, b) => {
-                if (sortBy === 'confidence') return b.confidence - a.confidence;
-                if (sortBy === 'date') return new Date(b.dateFound) - new Date(a.dateFound);
-                if (sortBy === 'platform') return a.platform.localeCompare(b.platform);
-                return 0;
-            });
-
-            const tabs = [
-                { id: 'all', label: 'All Results', count: searchResults.length },
-                { id: 'self', label: 'My Photos', count: searchResults.filter(r => r.category === 'self').length },
-                { id: 'others', label: 'Posted by Others', count: searchResults.filter(r => r.category === 'others').length },
-                { id: 'company', label: 'Company Sites', count: searchResults.filter(r => r.category === 'company').length },
-                { id: 'news', label: 'News/Media', count: searchResults.filter(r => r.category === 'news').length },
-                { id: 'broker', label: 'Data Brokers', count: searchResults.filter(r => r.category === 'broker').length }
-            ];
-
-            const categoryColors = {
-                self: 'bg-green-500/20 text-green-400 border-green-500/30',
-                others: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
-                company: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
-                news: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30',
-                broker: 'bg-red-500/20 text-red-400 border-red-500/30',
-                unknown: 'bg-gray-500/20 text-gray-400 border-gray-500/30'
-            };
-
-            const categoryLabels = {
-                self: 'You Posted',
-                others: 'Posted by Others',
-                company: 'Company Site',
-                news: 'News/Media',
-                broker: 'Data Broker',
-                unknown: 'Unknown Source'
-            };
-
-            return (
-                <div className="min-h-screen gradient-bg text-white">
-                    <header className="border-b border-white/10 bg-black/20 backdrop-blur-md sticky top-0 z-50">
-                        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
-                                    <Icon name="camera" size={20} />
-                                </div>
-                                <div>
-                                    <h1 className="text-xl font-bold tracking-tight">FaceSweep</h1>
-                                    <p className="text-xs text-gray-400">Find Every Photo of You Online</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                {step !== 'upload' && (
-                                    <button onClick={() => setStep('upload')} className="text-sm text-gray-400 hover:text-white transition-colors flex items-center gap-2">
-                                        <Icon name="refresh" size={14} /> New Search
-                                    </button>
-                                )}
-                                <div className="flex items-center gap-2 text-sm text-gray-400 bg-white/5 px-3 py-1.5 rounded-full">
-                                    <Icon name="lock" size={14} /> Privacy-First
-                                </div>
-                            </div>
-                        </div>
-                    </header>
-
-                    <main className="max-w-7xl mx-auto px-4 py-8">
-                        {step === 'upload' && (
-                            <div className="fade-in max-w-3xl mx-auto text-center py-12">
-                                <div className="mb-10">
-                                    <div className="w-28 h-28 mx-auto mb-8 relative">
-                                        <div className="absolute inset-0 bg-blue-500/20 rounded-full pulse-ring"></div>
-                                        <div className="absolute inset-0 bg-blue-500/10 rounded-full pulse-ring" style={{animationDelay: '0.5s'}}></div>
-                                        <div className="relative w-28 h-28 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-full flex items-center justify-center border-2 border-blue-500/30 backdrop-blur-sm">
-                                            <Icon name="camera" size={44} className="text-blue-400" />
-                                        </div>
-                                    </div>
-                                    <h2 className="text-5xl font-bold mb-4 bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">Find Your Photos Online</h2>
-                                    <p className="text-gray-400 text-lg mb-3 max-w-xl mx-auto">Upload a clear selfie and we will scan the entire internet for every photo of you, then help you remove what you do not want.</p>
-                                    <div className="flex items-center justify-center gap-2 text-sm text-gray-500">
-                                        <Icon name="shield" size={14} />
-                                        <span>Based on the 2026 Reverse Image Search Guide</span>
-                                    </div>
-                                </div>
-
-                                <div className="glass rounded-3xl p-16 border-2 border-dashed border-white/20 hover:border-blue-500/50 transition-all cursor-pointer group relative overflow-hidden"
-                                    onClick={() => fileInputRef.current?.click()}>
-                                    <div className="absolute inset-0 shimmer opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                                    <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
-                                    <div className="mb-6 relative">
-                                        <div className="w-20 h-20 mx-auto bg-white/5 rounded-2xl flex items-center justify-center group-hover:bg-blue-500/10 transition-colors">
-                                            <Icon name="upload" size={32} className="text-gray-400 group-hover:text-blue-400 transition-colors" />
-                                        </div>
-                                    </div>
-                                    <p className="text-xl font-semibold mb-2">Drop your selfie here or click to browse</p>
-                                    <p className="text-sm text-gray-500">JPG, PNG up to 10MB. Clear, front-facing photo works best.</p>
-                                    <div className="mt-8 flex items-center justify-center gap-6 text-xs text-gray-500">
-                                        <span className="flex items-center gap-1"><Icon name="check" size={12} className="text-green-400"/> No storage</span>
-                                        <span className="flex items-center gap-1"><Icon name="check" size={12} className="text-green-400"/> No signup</span>
-                                        <span className="flex items-center gap-1"><Icon name="check" size={12} className="text-green-400"/> Free scan</span>
-                                    </div>
-                                </div>
-
-                                <div className="mt-16 grid grid-cols-3 gap-6 text-left">
-                                    <div className="glass rounded-2xl p-6 hover:bg-white/10 transition-colors group">
-                                        <div className="w-12 h-12 bg-blue-500/10 rounded-xl flex items-center justify-center mb-4 group-hover:bg-blue-500/20 transition-colors">
-                                            <Icon name="search" size={24} className="text-blue-400" />
-                                        </div>
-                                        <h3 className="font-semibold text-lg mb-2">Deep Search</h3>
-                                        <p className="text-sm text-gray-400 leading-relaxed">Scans Google, TinEye, Yandex, Bing, and all major social platforms simultaneously using AI facial recognition.</p>
-                                    </div>
-                                    <div className="glass rounded-2xl p-6 hover:bg-white/10 transition-colors group">
-                                        <div className="w-12 h-12 bg-purple-500/10 rounded-xl flex items-center justify-center mb-4 group-hover:bg-purple-500/20 transition-colors">
-                                            <Icon name="eye" size={24} className="text-purple-400" />
-                                        </div>
-                                        <h3 className="font-semibold text-lg mb-2">AI Analysis</h3>
-                                        <p className="text-sm text-gray-400 leading-relaxed">Builds a detailed facial profile to identify you across different photos and ages.</p>
-                                    </div>
-                                    <div className="glass rounded-2xl p-6 hover:bg-white/10 transition-colors group">
-                                        <div className="w-12 h-12 bg-green-500/10 rounded-xl flex items-center justify-center mb-4 group-hover:bg-green-500/20 transition-colors">
-                                            <Icon name="fileText" size={24} className="text-green-400" />
-                                        </div>
-                                        <h3 className="font-semibold text-lg mb-2">Auto Takedown</h3>
-                                        <p className="text-sm text-gray-400 leading-relaxed">Generates legal removal requests customized for each platform and jurisdiction.</p>
-                                    </div>
-                                </div>
-
-                                <div className="mt-16 glass rounded-2xl p-8">
-                                    <div className="grid grid-cols-3 gap-8">
-                                        <div className="text-center">
-                                            <div className="text-4xl font-bold text-blue-400 mb-1">93%</div>
-                                            <div className="text-sm text-gray-400">Of adults are online</div>
-                                        </div>
-                                        <div className="text-center">
-                                            <div className="text-4xl font-bold text-purple-400 mb-1">200+</div>
-                                            <div className="text-sm text-gray-400">Photos of you, average</div>
-                                        </div>
-                                        <div className="text-center">
-                                            <div className="text-4xl font-bold text-red-400 mb-1">85%</div>
-                                            <div className="text-sm text-gray-400">Do not know where</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {step === 'profile' && uploadedImage && (
-                            <div className="fade-in max-w-4xl mx-auto">
-                                <div className="flex items-center gap-6 mb-8">
-                                    <div className="w-24 h-24 rounded-2xl overflow-hidden border-2 border-blue-500/30 shadow-lg shadow-blue-500/10">
-                                        <img src={uploadedImage} alt="Uploaded" className="w-full h-full object-cover" />
-                                    </div>
-                                    <div>
-                                        <div className="flex items-center gap-2 mb-1">
-                                            <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                                            <h2 className="text-2xl font-bold">Analyzing Your Photo...</h2>
-                                        </div>
-                                        <p className="text-gray-400">Building facial recognition profile using computer vision</p>
-                                    </div>
-                                </div>
-
-                                {facialProfile && (
-                                    <div className="glass rounded-2xl p-8 mb-8 border border-white/10">
-                                        <div className="flex items-center justify-between mb-8">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 bg-green-500/20 rounded-xl flex items-center justify-center">
-                                                    <Icon name="check" size={20} className="text-green-400" />
-                                                </div>
-                                                <div>
-                                                    <h3 className="text-xl font-bold">Facial Profile Generated</h3>
-                                                    <p className="text-sm text-gray-400">This profile will be used to identify you across all platforms</p>
-                                                </div>
-                                            </div>
-                                            <div className="text-right">
-                                                <div className="text-2xl font-bold text-blue-400">94%</div>
-                                                <div className="text-xs text-gray-500">Confidence</div>
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-2 gap-x-8 gap-y-6">
-                                            {Object.entries(facialProfile).map(([key, value]) => (
-                                                <div key={key} className="p-4 bg-white/5 rounded-xl">
-                                                    <label className="text-xs text-gray-500 uppercase tracking-wider font-medium">{key.replace(/([A-Z])/g, ' $1').trim()}</label>
-                                                    <p className="text-white font-medium mt-1">{value}</p>
-                                                </div>
-                                            ))}
-                                        </div>
-
-                                        <div className="mt-6 p-4 bg-blue-500/10 rounded-xl border border-blue-500/20">
-                                            <p className="text-sm text-blue-200 flex items-start gap-2">
-                                                <Icon name="alert" size={16} className="mt-0.5 flex-shrink-0" />
-                                                <span>This profile will be used to identify you across all search engines and platforms. You can upload additional photos from different time periods to improve accuracy.</span>
-                                            </p>
-                                        </div>
-                                    </div>
-                                )}
-
-                                <div className="flex gap-4">
-                                    <button onClick={() => setStep('upload')} className="px-6 py-4 rounded-xl border border-white/20 hover:bg-white/5 transition-colors font-medium">Back</button>
-                                    <button onClick={startSearch} className="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-4 rounded-xl transition-all flex items-center justify-center gap-3 shadow-lg shadow-blue-500/20 hover:shadow-blue-500/30">
-                                        <Icon name="search" size={20} /> Start Deep Search
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-
-                        {step === 'searching' && (
-                            <div className="fade-in max-w-3xl mx-auto text-center py-16">
-                                <div className="relative w-40 h-40 mx-auto mb-10">
-                                    <div className="absolute inset-0 border-4 border-blue-500/10 rounded-full"></div>
-                                    <div className="absolute inset-0 border-4 border-blue-500 rounded-full border-t-transparent animate-spin"></div>
-                                    <div className="absolute inset-0 border-4 border-purple-500/30 rounded-full border-b-transparent animate-spin" style={{animationDirection: 'reverse', animationDuration: '3s'}}></div>
-                                    <div className="absolute inset-0 flex items-center justify-center">
-                                        <Icon name="globe" size={48} className="text-blue-400" />
-                                    </div>
-                                </div>
-
-                                <h2 className="text-4xl font-bold mb-4">Scanning the Internet...</h2>
-                                <p className="text-gray-400 text-lg mb-10">This takes 2-3 minutes. We are checking every major search engine and platform.</p>
-
-                                <div className="glass rounded-2xl p-8 mb-8">
-                                    <div className="flex justify-between text-sm mb-3">
-                                        <span className="text-gray-400">Overall Progress</span>
-                                        <span className="text-blue-400 font-mono font-bold text-lg">{Math.round(scanProgress)}%</span>
-                                    </div>
-                                    <div className="w-full bg-gray-700/50 rounded-full h-3 mb-8">
-                                        <div className="bg-gradient-to-r from-blue-500 to-purple-500 h-3 rounded-full transition-all duration-500 relative" style={{ width: `${scanProgress}%` }}>
-                                            <div className="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full shadow-lg shadow-blue-500/50"></div>
-                                        </div>
-                                    </div>
-
-                                    <div className="grid grid-cols-2 gap-3 text-sm">
-                                        {[
-                                            'Google Images', 'TinEye', 'Yandex', 'Bing Visual Search',
-                                            'LinkedIn', 'Facebook', 'Instagram', 'Twitter/X',
-                                            'TikTok', 'Spokeo', 'BeenVerified', 'Radaris'
-                                        ].map((engine, idx) => {
-                                            const isComplete = scanProgress > (idx + 1) * 8;
-                                            return (
-                                                <div key={engine} className={`flex items-center gap-3 p-3 rounded-xl transition-all ${isComplete ? 'bg-green-500/10' : 'bg-white/5'}`}>
-                                                    <div className={`w-6 h-6 rounded-full flex items-center justify-center ${isComplete ? 'bg-green-500/20' : 'bg-gray-700'}`}>
-                                                        {isComplete ? <Icon name="check" size={12} className="text-green-400" /> : <div className="w-2 h-2 bg-gray-500 rounded-full animate-pulse"></div>}
-                                                    </div>
-                                                    <span className={isComplete ? 'text-green-400' : 'text-gray-400'}>{engine}</span>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-
-                                <div className="glass rounded-xl p-6 text-left">
-                                    <h4 className="font-semibold mb-3 flex items-center gap-2">
-                                        <Icon name="zap" size={16} className="text-yellow-400" /> Pro Tips
-                                    </h4>
-                                    <ul className="space-y-2 text-sm text-gray-400">
-                                        <li className="flex items-start gap-2"><span className="text-blue-400 mt-0.5">-</span><span>Yandex often finds matches Google and TinEye miss, especially for facial recognition</span></li>
-                                        <li className="flex items-start gap-2"><span className="text-blue-400 mt-0.5">-</span><span>Data broker sites are the hardest to remove and often require manual opt-out</span></li>
-                                        <li className="flex items-start gap-2"><span className="text-blue-400 mt-0.5">-</span><span>Old social media accounts are common sources of forgotten photos</span></li>
-                                    </ul>
-                                </div>
-                            </div>
-                        )}
-
-                        {step === 'results' && (
-                            <div className="fade-in">
-                                <div className="flex items-center justify-between mb-8">
-                                    <div>
-                                        <h2 className="text-3xl font-bold mb-1">Search Results</h2>
-                                        <p className="text-gray-400">Found <span className="text-white font-bold">{searchResults.length}</span> potential matches across the web</p>
-                                    </div>
-                                    <div className="flex gap-3">
-                                        <button onClick={downloadReport} className="px-4 py-3 rounded-xl glass hover:bg-white/10 transition-colors flex items-center gap-2 text-sm font-medium">
-                                            <Icon name="download" size={16} /> Export JSON
-                                        </button>
-                                        <button onClick={() => setShowProfileModal(true)} className="px-4 py-3 rounded-xl glass hover:bg-white/10 transition-colors flex items-center gap-2 text-sm font-medium">
-                                            <Icon name="user" size={16} /> View Profile
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-6 gap-4 mb-8">
-                                    {tabs.map(tab => (
-                                        <div key={tab.id} className="glass rounded-xl p-4 text-center">
-                                            <div className="text-2xl font-bold text-blue-400">{tab.count}</div>
-                                            <div className="text-xs text-gray-400 mt-1">{tab.label}</div>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                {searchResults.some(r => r.category === 'broker') && (
-                                    <div className="mb-6 p-4 bg-red-500/10 rounded-xl border border-red-500/20 flex items-start gap-3">
-                                        <Icon name="alert" size={20} className="text-red-400 mt-0.5 flex-shrink-0" />
-                                        <div>
-                                            <p className="font-medium text-red-200 mb-1">Data Brokers Detected</p>
-                                            <p className="text-sm text-red-300/80">We found {searchResults.filter(r => r.category === 'broker').length} data broker sites with your photo. These are the hardest to remove and may require manual opt-out processes.</p>
-                                        </div>
-                                    </div>
-                                )}
-
-                                <div className="flex items-center justify-between mb-6">
-                                    <div className="flex gap-2 overflow-x-auto pb-2">
-                                        {tabs.map(tab => (
-                                            <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-                                                className={`px-4 py-2.5 rounded-xl text-sm whitespace-nowrap transition-all font-medium ${activeTab === tab.id ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/20' : 'glass hover:bg-white/10 text-gray-300'}`}>
-                                                {tab.label}
-                                                <span className={`ml-2 px-1.5 py-0.5 rounded-md text-xs ${activeTab === tab.id ? 'bg-white/20' : 'bg-white/10'}`}>{tab.count}</span>
-                                            </button>
-                                        ))}
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-sm text-gray-400">Sort by:</span>
-                                        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}
-                                            className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50">
-                                            <option value="confidence">Confidence</option>
-                                            <option value="date">Date Found</option>
-                                            <option value="platform">Platform</option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                {filteredResults.length > 0 && (
-                                    <div className="flex items-center justify-between mb-4 px-2">
-                                        <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-400 hover:text-white transition-colors">
-                                            <input type="checkbox" checked={filteredResults.every(r => selectedResults.includes(r.id))} onChange={selectAllInCategory}
-                                                className="w-4 h-4 rounded border-gray-600 text-blue-500 focus:ring-blue-500 bg-gray-800" />
-                                            Select all in this category
-                                        </label>
-                                        <span className="text-sm text-gray-500">{selectedResults.length} of {searchResults.length} selected</span>
-                                    </div>
-                                )}
-
-                                <div className="grid gap-4 mb-24">
-                                    {sortedResults.map(result => (
-                                        <div key={result.id} className="glass rounded-2xl p-5 flex items-start gap-5 hover:bg-white/5 transition-all group border border-white/5 hover:border-white/10">
-                                            <div className="relative flex-shrink-0">
-                                                <img src={result.thumbnail} alt="Found" className="w-28 h-28 rounded-xl object-cover" />
-                                                <div className="absolute top-2 right-2 bg-black/70 backdrop-blur-sm rounded-full px-2.5 py-1 text-xs font-bold text-white">{result.confidence}%</div>
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex items-start justify-between mb-3">
-                                                    <div className="min-w-0">
-                                                        <h4 className="font-semibold text-white text-lg truncate">{result.type}</h4>
-                                                        <div className="flex items-center gap-2 mt-1">
-                                                            <span className="text-sm text-blue-400 font-medium">{result.platform}</span>
-                                                            <span className="text-gray-600">-</span>
-                                                            <span className="text-sm text-gray-500">{result.dateFound}</span>
-                                                        </div>
-                                                    </div>
-                                                    <span className={`text-xs px-3 py-1.5 rounded-full font-medium border ${categoryColors[result.category] || categoryColors.unknown}`}>
-                                                        {categoryLabels[result.category] || 'Unknown'}
-                                                    </span>
-                                                </div>
-                                                <p className="text-sm text-gray-400 mb-1">{result.description}</p>
-                                                <p className="text-sm text-gray-600 truncate mb-4 font-mono">{result.url}</p>
-                                                <div className="flex items-center gap-4">
-                                                    <label className="flex items-center gap-2 cursor-pointer group/check">
-                                                        <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${selectedResults.includes(result.id) ? 'bg-blue-500 border-blue-500' : 'border-gray-600 group-hover/check:border-blue-500/50'}`}>
-                                                            {selectedResults.includes(result.id) && <Icon name="check" size={12} className="text-white" />}
-                                                        </div>
-                                                        <input type="checkbox" checked={selectedResults.includes(result.id)} onChange={() => toggleSelection(result.id)} className="hidden" />
-                                                        <span className={`text-sm font-medium transition-colors ${selectedResults.includes(result.id) ? 'text-blue-400' : 'text-gray-400 group-hover/check:text-gray-300'}`}>Request Removal</span>
-                                                    </label>
-                                                    <a href={result.url} target="_blank" rel="noopener noreferrer" className="text-sm text-gray-500 hover:text-blue-400 flex items-center gap-1.5 transition-colors">
-                                                        <Icon name="externalLink" size={14} /> View Source
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                {selectedResults.length > 0 && (
-                                    <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2 glass rounded-2xl p-4 flex items-center gap-6 shadow-2xl border border-blue-500/30 backdrop-blur-xl z-40">
-                                        <div className="text-sm">
-                                            <span className="font-bold text-blue-400 text-lg">{selectedResults.length}</span>
-                                            <span className="text-gray-400 ml-1">selected for removal</span>
-                                        </div>
-                                        <div className="h-8 w-px bg-white/10"></div>
-                                        <button onClick={generateRemoval}
-                                            className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-xl font-semibold flex items-center gap-2 transition-all shadow-lg shadow-red-500/20 hover:shadow-red-500/30">
-                                            <Icon name="trash" size={18} /> Generate Takedown Requests
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-
-                        {showProfileModal && facialProfile && (
-                            <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                                <div className="glass rounded-2xl max-w-lg w-full p-6">
-                                    <div className="flex items-center justify-between mb-6">
-                                        <h3 className="text-xl font-bold">Your Facial Profile</h3>
-                                        <button onClick={() => setShowProfileModal(false)} className="p-2 hover:bg-white/10 rounded-lg"><Icon name="x" size={20} /></button>
-                                    </div>
-                                    <div className="space-y-4">
-                                        {Object.entries(facialProfile).map(([key, value]) => (
-                                            <div key={key} className="p-3 bg-white/5 rounded-xl">
-                                                <label className="text-xs text-gray-500 uppercase font-medium">{key.replace(/([A-Z])/g, ' $1').trim()}</label>
-                                                <p className="text-white font-medium mt-1">{value}</p>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {showRemovalModal && (
-                            <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                                <div className="glass rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-white/10">
-                                    <div className="p-6 border-b border-white/10 flex items-center justify-between sticky top-0 bg-[#0f172a]/90 backdrop-blur-md z-10">
-                                        <div>
-                                            <h3 className="text-xl font-bold">Generate Removal Requests</h3>
-                                            <p className="text-sm text-gray-400 mt-1">{selectedResults.length} photos selected</p>
-                                        </div>
-                                        <button onClick={() => setShowRemovalModal(false)} className="p-2 hover:bg-white/10 rounded-lg transition-colors"><Icon name="x" size={20} /></button>
-                                    </div>
-
-                                    <div className="p-6">
-                                        <div className="mb-6">
-                                            <label className="block text-sm font-medium mb-3">Select Legal Template</label>
-                                            <div className="grid grid-cols-2 gap-3">
-                                                {[
-                                                    { id: 'general', title: 'General Request', desc: 'Best for most sites' },
-                                                    { id: 'gdpr', title: 'GDPR Article 17', desc: 'EU legal takedown' },
-                                                    { id: 'ccpa', title: 'CCPA (California)', desc: 'California privacy law' },
-                                                    { id: 'dmca', title: 'DMCA Takedown', desc: 'Copyright removal' },
-                                                    { id: 'google', title: 'Google Search', desc: 'Remove from results' }
-                                                ].map(template => (
-                                                    <button key={template.id} onClick={() => setSelectedTemplate(template.id)}
-                                                        className={`p-4 rounded-xl border text-left transition-all ${selectedTemplate === template.id ? 'border-blue-500 bg-blue-500/10 shadow-lg' : 'border-white/10 hover:bg-white/5'}`}>
-                                                        <div className={`font-semibold text-sm ${selectedTemplate === template.id ? 'text-blue-400' : 'text-white'}`}>{template.title}</div>
-                                                        <div className="text-xs text-gray-400 mt-1">{template.desc}</div>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-
-                                        <div className="mb-6">
-                                            <div className="flex items-center justify-between mb-3">
-                                                <label className="text-sm font-medium">Generated Request</label>
-                                                <button onClick={copyTemplate}
-                                                    className={`text-sm flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${copied ? 'bg-green-500/20 text-green-400' : 'text-blue-400 hover:bg-blue-500/10'}`}>
-                                                    <Icon name={copied ? 'check' : 'copy'} size={14} /> {copied ? 'Copied!' : 'Copy to Clipboard'}
-                                                </button>
-                                            </div>
-                                            <textarea className="w-full h-80 bg-black/30 rounded-xl p-5 text-sm font-mono text-gray-300 border border-white/10 focus:border-blue-500/50 focus:outline-none resize-none leading-relaxed"
-                                                value={(() => {
-                                                    const selectedUrls = searchResults.filter(r => selectedResults.includes(r.id)).map(r => r.url);
-                                                    const template = removalTemplates[selectedTemplate];
-                                                    return template
-                                                        .replace(/\[URL\]/g, selectedUrls.join('\n'))
-                                                        .replace(/\[Your Name\]/g, 'Your Name')
-                                                        .replace(/\[Your Address\]/g, '123 Main St, City, State 12345')
-                                                        .replace(/\[Your Contact Information\]/g, 'your.email@example.com | (555) 123-4567')
-                                                        .replace(/\[Date\]/g, new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }));
-                                                })()} readOnly />
-                                        </div>
-
-                                        <div className="p-5 bg-yellow-500/10 rounded-xl border border-yellow-500/20 mb-6">
-                                            <div className="flex items-start gap-3">
-                                                <Icon name="alert" size={20} className="text-yellow-400 mt-0.5 flex-shrink-0" />
-                                                <div className="text-sm text-yellow-200">
-                                                    <p className="font-semibold mb-2">Important Legal Notice</p>
-                                                    <ul className="space-y-1.5 text-yellow-200/80">
-                                                        <li>- Customize this template with your actual name and details before sending</li>
-                                                        <li>- Mention GDPR (EU), CCPA (California), or local privacy laws to strengthen your request</li>
-                                                        <li>- Always be polite but firm, threats reduce your chances of success</li>
-                                                        <li>- Set a clear deadline (14-30 business days) for response</li>
-                                                        <li>- Keep records of all removal requests for follow-up</li>
-                                                    </ul>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex gap-3">
-                                            <button onClick={() => setShowRemovalModal(false)} className="flex-1 py-3 rounded-xl border border-white/20 hover:bg-white/5 transition-colors">Close</button>
-                                            <button onClick={() => { copyTemplate(); setShowRemovalModal(false); }} className="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-3 rounded-xl font-medium transition-colors">Copy and Close</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </main>
-
-                    <footer className="border-t border-white/10 mt-20 py-8 text-center text-sm text-gray-500">
-                        <p className="font-medium">FaceSweep - Based on the 2026 Find Your Photos Online Guide</p>
-                        <p className="mt-2">Your photos are processed locally and never stored on our servers.</p>
-                        <div className="mt-4 flex items-center justify-center gap-4 text-xs">
-                            <span className="flex items-center gap-1"><Icon name="check" size={12} className="text-green-400"/> GDPR Compliant</span>
-                            <span className="flex items-center gap-1"><Icon name="check" size={12} className="text-green-400"/> CCPA Ready</span>
-                            <span className="flex items-center gap-1"><Icon name="check" size={12} className="text-green-400"/> End-to-End Encrypted</span>
-                        </div>
-                    </footer>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const LS_KEYS = { image: 'fs_image', results: 'fs_results', tab: 'fs_tab' };
+
+    const Icon = ({ name, size = 20, className = '' }) => {
+      const icons = {
+        camera: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>,
+        upload: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>,
+        search: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
+        clipboard: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>,
+        external: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>,
+        check: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>,
+        plus: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+        trash: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>,
+        alert: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>,
+        info: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>,
+        fileText: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>,
+        book: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>,
+        x: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+        copy: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>,
+        download: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
+        eye: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>,
+        lock: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>,
+        link: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>,
+        globe: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
+        image: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>,
+      };
+      return <span className={className}>{icons[name] || null}</span>;
+    };
+
+    const useLocalStorage = (key, initial) => {
+      const [val, setVal] = useState(() => { try { return JSON.parse(localStorage.getItem(key)) ?? initial; } catch { return initial; } });
+      useEffect(() => { localStorage.setItem(key, JSON.stringify(val)); }, [key, val]);
+      return [val, setVal];
+    };
+
+    const ENGINES = [
+      { name: 'Google Lens', url: 'https://lens.google.com', desc: 'Best overall. Upload your photo to find matches across the web.', color: 'from-blue-500 to-cyan-400', tip: 'Click the camera icon in the search bar, then paste or upload your photo.' },
+      { name: 'TinEye', url: 'https://tineye.com', desc: 'Finds exact and modified copies of your image. Great for tracking down reposts.', color: 'from-purple-500 to-pink-400', tip: 'Click "Upload" and select your photo. TinEye shows where the image appears online.' },
+      { name: 'Yandex Images', url: 'https://yandex.com/images/', desc: 'Russian search engine with the best facial recognition results. Often finds what Google misses.', color: 'from-yellow-500 to-orange-400', tip: 'Click the camera icon in the search bar. Yandex is especially good for faces.' },
+      { name: 'Bing Visual Search', url: 'https://www.bing.com/visualsearch', desc: 'Microsoft\'s visual search. Good backup to cross-check results.', color: 'from-emerald-500 to-teal-400', tip: 'Upload or drag your image into the search box.' },
+      { name: 'Pimeyes', url: 'https://pimeyes.com', desc: 'Dedicated facial recognition search. Finds photos of the same face across the internet. Paid for full results.', color: 'from-red-500 to-rose-400', tip: 'Upload a face photo. Pimeyes searches for matching faces across the web. Free preview shows thumbnails.' },
+      { name: 'Facecheck.id', url: 'https://facecheck.id', desc: 'Another facial recognition tool. Good for finding photos on social media and news sites.', color: 'from-indigo-500 to-violet-400', tip: 'Upload a face photo and search. Results link directly to sources.' },
+    ];
+
+    const SOCIAL_TIPS = [
+      { platform: 'Instagram', tip: 'Search your name on Google Images with "site:instagram.com". Check tags from events you attended.' },
+      { platform: 'Facebook', tip: 'Use Facebook\'s photo search by uploading the photo to a private post (without posting) to see if it suggests tags.' },
+      { platform: 'LinkedIn', tip: 'Google: "your name" site:linkedin.com/in. Check if old colleagues have posted group photos with you.' },
+      { platform: 'Twitter/X', tip: 'Search by name + keywords. Use Google Images with "site:twitter.com" or "site:x.com".' },
+      { platform: 'TikTok', tip: 'TikTok has limited search. Use Google Images with "site:tiktok.com @yourname" or search by event hashtags.' },
+      { platform: 'Data Brokers', tip: 'Check Spokeo, BeenVerified, Radaris, Whitepages, MyLife. These sites scrape public records and often have photos.' },
+    ];
+
+    const GUIDE_SECTIONS = [
+      {
+        title: 'How to Search',
+        content: `1. Start with Google Lens — it's the easiest and most comprehensive.\n2. Always try Yandex — it often finds facial matches that Google misses.\n3. Use TinEye to find exact copies or cropped versions.\n4. Try Pimeyes or Facecheck.id for dedicated face search (paid but thorough).\n5. Check social media manually using site-specific Google searches.\n6. Don't forget data brokers — Spokeo, Radaris, BeenVerified often have photos scraped from public records.`
+      },
+      {
+        title: 'How to Remove from Google Search',
+        content: `1. If the image is on a site you control: delete it, then request removal from Google Search Console.\n2. If the image is on someone else's site: contact the site owner first. Use the takedown letter generator in this app.\n3. After the site removes it, use Google's Outdated Content Removal tool: https://search.google.com/search-console/remove-outdated-content\n4. For personal info / images appearing in search results: use Google's reporting form for personal information: https://support.google.com/websearch/troubleshooter/9685456\n5. If the image is revenge porn or explicit: use Google's dedicated reporting form for non-consensual explicit imagery.`
+      },
+      {
+        title: 'How to Remove from Social Media',
+        content: `Instagram: Report the photo → "It's inappropriate" → "Intellectual property violation" or "Privacy violation" if you're tagged without consent. You can also untag yourself.\n\nFacebook: If tagged, click the photo → Options → Report Photo → "It's harassing me or someone I know" or "I don't want to see this." For photos you posted, you can delete them.\n\nLinkedIn: Contact the person who posted it and ask for removal. LinkedIn does not have a photo removal tool for third-party posts.\n\nTwitter/X: Click the arrow on the tweet → Report Tweet → "It shows a private image of me without consent." Twitter has a specific policy for this.\n\nTikTok: Report the video → "Harassment or bullying" or "Privacy violation." TikTok's privacy policy covers unauthorized images.`
+      },
+      {
+        title: 'How to Remove from Data Brokers',
+        content: `Data brokers (Spokeo, BeenVerified, Radaris, Whitepages, MyLife) scrape public records and often host photos without consent.\n\nGeneral approach:\n1. Find your profile on each site.\n2. Look for an "Opt Out" or "Remove My Info" link (usually at the bottom of the page).\n3. Follow their opt-out process — some require email verification, some require ID upload.\n4. Keep records of your opt-out requests.\n5. Check back in 30 days — data brokers often re-scrape and repost info.\n\nSpecific sites:\n- Spokeo: https://www.spokeo.com/opt_out\n- BeenVerified: https://www.beenverified.com/opt-out\n- Radaris: https://radaris.com/page/remove\n- Whitepages: https://support.whitepages.com/hc/en-us/articles/115010106866-How-do-I-edit-or-remove-a-personal-listing-\n- MyLife: Email privacy@mylife.com with your profile URL and removal request.`
+      },
+      {
+        title: 'Legal Frameworks',
+        content: `GDPR (EU/EEA/UK): Article 17 gives you the "right to erasure." You can demand deletion of personal data including photos. Organizations must respond within 30 days. Failure to comply can result in fines up to 4% of global revenue.\n\nCCPA/CPRA (California): California residents have the right to delete personal information. Businesses must comply within 45 days. This applies to any business that collects data on California residents, regardless of where the business is based.\n\nDMCA (US): If you took the photo yourself, you own the copyright. You can file a DMCA takedown notice to any site hosting it without permission. This is especially effective for images you created.\n\nRight of Publicity (US state laws): Some states prohibit using someone's likeness for commercial purposes without consent. This can apply to data brokers and some news sites.\n\nDefamation / Harassment: If the photo is being used to harass or defame you, consult a lawyer. Many jurisdictions have laws against harassment and defamation that can be used to force removal.`
+      },
+    ];
+
+    const removalTemplates = {
+      general: `Subject: Photo Removal Request\n\nHi,\n\nI found a photo of me published on your site without my authorization.\n\nPhoto URL: [URL]\nPage URL: [URL]\n\nI did not authorize the use of this image and am requesting its immediate removal. Per your privacy policy and terms of service, users have the right to request removal of unauthorized personal content.\n\nPlease remove this image within 14 business days and confirm removal by reply.\n\nThank you,\n[Your Name]\n[Date]`,
+      gdpr: `Subject: Data Erasure Request Under GDPR Article 17\n\nTo whom it may concern,\n\nI am writing to request the immediate removal of my personal image(s) from your website/platform pursuant to my rights under Article 17 of the General Data Protection Regulation (GDPR).\n\nThe image(s) in question can be found at: [URL]\n\nI did not consent to the publication of this image and request its removal within 30 days as required by law.\n\nPlease confirm receipt and deletion. Failure to comply will result in a complaint to the relevant supervisory authority.\n\n[Your Name]\n[Your Contact Information]\n[Date]`,
+      ccpa: `Subject: CCPA Data Deletion Request - Photo Removal\n\nTo whom it may concern,\n\nPursuant to the California Consumer Privacy Act (CCPA) and California Privacy Rights Act (CPRA), I hereby request the deletion of my personal information, specifically my photograph(s), from your platform.\n\nImage URL(s): [URL]\n\nI am a California resident and request complete deletion of this personal information within 45 days as required by law. Please confirm receipt of this request and provide written confirmation of deletion.\n\n[Your Name]\n[Your Address]\n[Date]`,
+      dmca: `Subject: DMCA Takedown Notice - Unauthorized Use of Photograph\n\nTo: Copyright Agent / DMCA Designated Agent\n\nI am the copyright owner of the photograph(s) appearing on your website without authorization.\n\n1. Copyrighted work: Photograph of myself\n2. Infringing URL(s): [URL]\n3. My contact information: [Your Name, Address, Phone, Email]\n4. I have a good faith belief that use of the material is not authorized by me, my agent, or the law.\n5. I swear, under penalty of perjury, that the information in this notification is accurate.\n\nPlease remove the infringing material immediately.\n\n[Your Signature]\n[Date]`,
+      google: `Subject: Request to Remove Image from Google Search Results\n\nUse this URL to submit directly:\nhttps://support.google.com/websearch/troubleshooter/9685456\n\nSelect: 'I want to remove personal info I see in Google Search results'\nThen: 'An image of me appears in search results'\n\nFill in the URLs of the specific images you want removed:\n\n[URL]\n\nAdditional context:\nThis image appears without my consent and I request its removal from search results.`,
+    };
+
+    const categoryColors = {
+      self: 'bg-green-500/20 text-green-400 border-green-500/30',
+      others: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
+      company: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+      news: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30',
+      broker: 'bg-red-500/20 text-red-400 border-red-500/30',
+      unknown: 'bg-gray-500/20 text-gray-400 border-gray-500/30'
+    };
+
+    const categoryLabels = {
+      self: 'You Posted', others: 'Posted by Others', company: 'Company Site',
+      news: 'News/Media', broker: 'Data Broker', unknown: 'Unknown Source'
+    };
+
+    const App = () => {
+      const [image, setImage] = useLocalStorage(LS_KEYS.image, null);
+      const [results, setResults] = useLocalStorage(LS_KEYS.results, []);
+      const [tab, setTab] = useLocalStorage(LS_KEYS.tab, 'upload');
+      const [copied, setCopied] = useState(false);
+      const [toast, setToast] = useState(null);
+      const fileRef = useRef(null);
+
+      const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
+
+      const handleUpload = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) { showToast('Please upload an image file'); return; }
+        const reader = new FileReader();
+        reader.onload = (ev) => { setImage(ev.target.result); setTab('search'); showToast('Photo uploaded'); };
+        reader.readAsDataURL(file);
+      };
+
+      const copyImage = async () => {
+        try {
+          const res = await fetch(image);
+          const blob = await res.blob();
+          await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+          setCopied(true); setTimeout(() => setCopied(false), 2000); showToast('Image copied! Paste it into any search engine.');
+        } catch { showToast('Copy failed. Try downloading and uploading manually.'); }
+      };
+
+      const downloadImage = () => {
+        const a = document.createElement('a'); a.href = image; a.download = 'facesweep-photo.jpg'; a.click();
+      };
+
+      const addResult = (r) => { setResults(prev => [r, ...prev]); };
+      const deleteResult = (id) => { setResults(prev => prev.filter(x => x.id !== id)); };
+      const clearAll = () => { if (confirm('Delete all tracked results?')) setResults([]); };
+      const clearImage = () => { if (confirm('Remove uploaded photo and all results?')) { setImage(null); setResults([]); setTab('upload'); } };
+
+      const exportJSON = () => {
+        const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), results }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `facesweep-results-${Date.now()}.json`; a.click();
+      };
+
+      const tabs = [
+        { id: 'upload', label: 'Upload', icon: 'upload' },
+        { id: 'search', label: 'Search', icon: 'search' },
+        { id: 'tracker', label: 'Tracker', icon: 'eye', badge: results.length },
+        { id: 'takedown', label: 'Takedown', icon: 'fileText' },
+        { id: 'guide', label: 'Guide', icon: 'book' },
+      ];
+
+      return (
+        <div className="min-h-screen gradient-bg text-white">
+          <header className="border-b border-white/10 bg-black/20 backdrop-blur-md sticky top-0 z-50">
+            <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-blue-500 rounded-lg flex items-center justify-center">
+                  <Icon name="camera" size={16} />
                 </div>
-            );
-        };
+                <div>
+                  <h1 className="text-lg font-bold tracking-tight">FaceSweep</h1>
+                  <p className="text-[10px] text-gray-400">Reverse Image Search Dashboard</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {tabs.filter(t => t.id !== 'upload' || tab === 'upload').map(t => (
+                  <button key={t.id} onClick={() => setTab(t.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${tab === t.id ? 'bg-blue-500 text-white' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}>
+                    <Icon name={t.icon} size={14} /> {t.label}
+                    {t.badge > 0 && <span className="bg-white/20 px-1.5 rounded-md text-[10px]">{t.badge}</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </header>
 
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<App />);
-    </script>
+          {toast && (
+            <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-green-500 text-white px-4 py-2 rounded-xl text-sm font-medium shadow-lg fade-in">
+              {toast}
+            </div>
+          )}
+
+          <main className="max-w-6xl mx-auto px-4 py-8">
+            {tab === 'upload' && (
+              <div className="fade-in max-w-2xl mx-auto text-center py-12">
+                <div className="mb-6 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-yellow-500/10 border border-yellow-500/20 text-yellow-300 text-xs">
+                  <Icon name="alert" size={12} /> This is a manual search dashboard — it does not search automatically. You paste your photo into real search engines.
+                </div>
+                <h2 className="text-4xl font-bold mb-3">Find Your Photos Online</h2>
+                <p className="text-gray-400 mb-8">Upload a photo, then launch real reverse image searches across the web. Track what you find and generate takedown letters.</p>
+
+                <div className="glass rounded-2xl p-12 border-2 border-dashed border-white/20 hover:border-blue-500/40 transition-all cursor-pointer group"
+                  onClick={() => fileRef.current?.click()}>
+                  <input type="file" ref={fileRef} onChange={handleUpload} accept="image/*" className="hidden" />
+                  <div className="w-16 h-16 mx-auto bg-white/5 rounded-xl flex items-center justify-center mb-4 group-hover:bg-blue-500/10 transition-colors">
+                    <Icon name="upload" size={28} className="text-gray-400 group-hover:text-blue-400" />
+                  </div>
+                  <p className="text-lg font-semibold mb-1">Drop a photo or click to browse</p>
+                  <p className="text-sm text-gray-500">JPG, PNG — clear, front-facing photos work best</p>
+                </div>
+
+                <div className="mt-12 grid grid-cols-3 gap-4 text-left">
+                  {[
+                    { icon: 'search', title: 'Launch Real Searches', desc: 'One-click links to Google Lens, TinEye, Yandex, Pimeyes, and more.' },
+                    { icon: 'eye', title: 'Track Results', desc: 'Log every URL you find. Organize by platform, category, and confidence.' },
+                    { icon: 'fileText', title: 'Generate Takedowns', desc: 'Auto-fill GDPR, CCPA, DMCA, and general removal request templates.' },
+                  ].map(f => (
+                    <div key={f.title} className="glass rounded-xl p-5">
+                      <Icon name={f.icon} size={22} className="text-blue-400 mb-3" />
+                      <h3 className="font-semibold text-sm mb-1">{f.title}</h3>
+                      <p className="text-xs text-gray-400">{f.desc}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {tab === 'search' && image && (
+              <div className="fade-in">
+                <div className="flex items-start gap-6 mb-8">
+                  <div className="w-24 h-24 rounded-xl overflow-hidden border border-white/10 flex-shrink-0">
+                    <img src={image} alt="Your photo" className="w-full h-full object-cover" />
+                  </div>
+                  <div className="flex-1">
+                    <h2 className="text-2xl font-bold mb-2">Launch Reverse Image Searches</h2>
+                    <p className="text-gray-400 text-sm mb-4">Use the buttons below to open real search engines. Copy your photo first, then paste it into each search.</p>
+                    <div className="flex gap-2 flex-wrap">
+                      <button onClick={copyImage} className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-all ${copied ? 'bg-green-500 text-white' : 'bg-blue-500 hover:bg-blue-600 text-white'}`}>
+                        <Icon name={copied ? 'check' : 'clipboard'} size={14} /> {copied ? 'Copied!' : 'Copy Photo to Clipboard'}
+                      </button>
+                      <button onClick={downloadImage} className="px-4 py-2 rounded-lg text-sm font-medium bg-white/5 hover:bg-white/10 text-white border border-white/10 flex items-center gap-2">
+                        <Icon name="download" size={14} /> Download Photo
+                      </button>
+                      <button onClick={clearImage} className="px-4 py-2 rounded-lg text-sm font-medium bg-white/5 hover:bg-red-500/10 text-red-400 border border-white/10 flex items-center gap-2">
+                        <Icon name="trash" size={14} /> Remove Photo
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+                  {ENGINES.map(e => (
+                    <div key={e.name} className="glass rounded-xl p-5 hover:bg-white/5 transition-all border border-white/5">
+                      <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${e.color} flex items-center justify-center mb-3`}>
+                        <Icon name="search" size={18} className="text-white" />
+                      </div>
+                      <h3 className="font-semibold text-sm mb-1">{e.name}</h3>
+                      <p className="text-xs text-gray-400 mb-3 leading-relaxed">{e.desc}</p>
+                      <div className="text-xs text-gray-500 mb-3 bg-white/5 p-2 rounded-lg">
+                        <span className="text-blue-400 font-medium">Tip:</span> {e.tip}
+                      </div>
+                      <a href={e.url} target="_blank" rel="noopener noreferrer"
+                        className="block text-center py-2 rounded-lg bg-white/5 hover:bg-white/10 text-sm font-medium text-white border border-white/10 transition-colors flex items-center justify-center gap-2">
+                        <Icon name="external" size={14} /> Open {e.name}
+                      </a>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="glass rounded-xl p-5 border border-white/10">
+                  <h3 className="font-semibold text-sm mb-4 flex items-center gap-2"><Icon name="globe" size={16} className="text-blue-400" /> Social Media & Data Broker Tips</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {SOCIAL_TIPS.map(s => (
+                      <div key={s.platform} className="p-3 bg-white/5 rounded-lg">
+                        <span className="text-xs font-semibold text-blue-400">{s.platform}</span>
+                        <p className="text-xs text-gray-400 mt-1">{s.tip}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {tab === 'search' && !image && (
+              <div className="text-center py-20">
+                <Icon name="image" size={48} className="text-gray-600 mx-auto mb-4" />
+                <p className="text-gray-400 mb-4">No photo uploaded yet.</p>
+                <button onClick={() => setTab('upload')} className="px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium">Upload a Photo</button>
+              </div>
+            )}
+
+            {tab === 'tracker' && (
+              <div className="fade-in">
+                <div className="flex items-center justify-between mb-6">
+                  <div>
+                    <h2 className="text-2xl font-bold">Results Tracker</h2>
+                    <p className="text-sm text-gray-400">Manually log URLs you found during your searches. Stored locally in your browser.</p>
+                  </div>
+                  <div className="flex gap-2">
+                    {results.length > 0 && (
+                      <>
+                        <button onClick={exportJSON} className="px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-sm border border-white/10 flex items-center gap-2">
+                          <Icon name="download" size={14} /> Export
+                        </button>
+                        <button onClick={clearAll} className="px-3 py-2 rounded-lg bg-white/5 hover:bg-red-500/10 text-red-400 text-sm border border-white/10 flex items-center gap-2">
+                          <Icon name="trash" size={14} /> Clear All
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <TrackerForm onAdd={addResult} image={image} />
+
+                {results.length === 0 ? (
+                  <div className="text-center py-16 glass rounded-xl border border-white/10">
+                    <Icon name="eye" size={40} className="text-gray-600 mx-auto mb-3" />
+                    <p className="text-gray-400">No results tracked yet. Go search and add what you find.</p>
+                    <button onClick={() => setTab('search')} className="mt-3 px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium">Go to Search</button>
+                  </div>
+                ) : (
+                  <div className="grid gap-3 mt-6">
+                    {results.map(r => (
+                      <div key={r.id} className="glass rounded-xl p-4 flex items-start gap-4 border border-white/5">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between mb-2">
+                            <div className="min-w-0">
+                              <h4 className="font-semibold text-sm truncate">{r.title}</h4>
+                              <a href={r.url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 hover:underline truncate block">{r.url}</a>
+                            </div>
+                            <span className={`text-[10px] px-2 py-1 rounded-full font-medium border ${categoryColors[r.category] || categoryColors.unknown}`}>
+                              {categoryLabels[r.category] || 'Unknown'}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-4 text-xs text-gray-500">
+                            <span>{r.platform}</span>
+                            <span>{r.dateFound}</span>
+                            <span>Confidence: {r.confidence}%</span>
+                          </div>
+                          {r.notes && <p className="text-xs text-gray-400 mt-2">{r.notes}</p>}
+                        </div>
+                        <button onClick={() => deleteResult(r.id)} className="p-2 hover:bg-red-500/10 rounded-lg text-gray-500 hover:text-red-400 transition-colors">
+                          <Icon name="trash" size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {tab === 'takedown' && <TakedownScreen results={results} />}
+
+            {tab === 'guide' && <GuideScreen />}
+          </main>
+
+          <footer className="border-t border-white/10 mt-16 py-6 text-center text-xs text-gray-500">
+            <p>FaceSweep — A manual reverse image search dashboard. No AI, no magic. Just real tools and real links.</p>
+            <p className="mt-1">Your data stays in your browser (localStorage). Nothing is uploaded to any server.</p>
+          </footer>
+        </div>
+      );
+    };
+
+    const TrackerForm = ({ onAdd, image }) => {
+      const [url, setUrl] = useState('');
+      const [title, setTitle] = useState('');
+      const [platform, setPlatform] = useState('');
+      const [category, setCategory] = useState('others');
+      const [confidence, setConfidence] = useState(80);
+      const [notes, setNotes] = useState('');
+      const [dateFound, setDateFound] = useState(() => new Date().toISOString().split('T')[0]);
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!url.trim()) return;
+        onAdd({ id: Date.now(), url: url.trim(), title: title.trim() || 'Untitled', platform, category, confidence, notes, dateFound });
+        setUrl(''); setTitle(''); setPlatform(''); setNotes('');
+      };
+
+      return (
+        <form onSubmit={handleSubmit} className="glass rounded-xl p-5 border border-white/10">
+          <h3 className="font-semibold text-sm mb-4 flex items-center gap-2"><Icon name="plus" size={14} /> Add a Found Result</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <input value={url} onChange={e => setUrl(e.target.value)} placeholder="URL where you found the photo *" required
+              className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500/50 focus:outline-none" />
+            <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Title / description"
+              className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500/50 focus:outline-none" />
+            <input value={platform} onChange={e => setPlatform(e.target.value)} placeholder="Platform (e.g., LinkedIn, Spokeo)"
+              className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500/50 focus:outline-none" />
+            <select value={category} onChange={e => setCategory(e.target.value)}
+              className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500/50 focus:outline-none">
+              {Object.entries(categoryLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+            <div className="flex items-center gap-3">
+              <label className="text-xs text-gray-400 whitespace-nowrap">Confidence: {confidence}%</label>
+              <input type="range" min="0" max="100" value={confidence} onChange={e => setConfidence(+e.target.value)}
+                className="flex-1 accent-blue-500" />
+            </div>
+            <input type="date" value={dateFound} onChange={e => setDateFound(e.target.value)}
+              className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500/50 focus:outline-none" />
+          </div>
+          <textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Notes (e.g., 'Posted by ex-coworker', 'Old profile picture')" rows={2}
+            className="w-full mt-3 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500/50 focus:outline-none resize-none" />
+          <button type="submit" className="mt-3 px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium flex items-center gap-2">
+            <Icon name="plus" size={14} /> Add Result
+          </button>
+        </form>
+      );
+    };
+
+    const TakedownScreen = ({ results }) => {
+      const [selected, setSelected] = useState([]);
+      const [template, setTemplate] = useState('general');
+      const [copied, setCopied] = useState(false);
+
+      const toggle = (id) => setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+      const selectAll = () => setSelected(results.length === selected.length ? [] : results.map(r => r.id));
+
+      const filled = (() => {
+        const urls = results.filter(r => selected.includes(r.id)).map(r => r.url);
+        const t = removalTemplates[template];
+        return t
+          .replace(/\[URL\]/g, urls.join('\n'))
+          .replace(/\[Your Name\]/g, 'Your Name')
+          .replace(/\[Your Address\]/g, '123 Main St, City, State 12345')
+          .replace(/\[Your Contact Information\]/g, 'your.email@example.com')
+          .replace(/\[Date\]/g, new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }));
+      })();
+
+      const copy = () => { navigator.clipboard.writeText(filled); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+
+      if (results.length === 0) return (
+        <div className="text-center py-20 fade-in">
+          <Icon name="fileText" size={40} className="text-gray-600 mx-auto mb-3" />
+          <p className="text-gray-400 mb-4">No results to generate takedowns for. Track some first.</p>
+          <button onClick={() => document.querySelector('nav button:nth-child(3)')?.click()} className="px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium">Go to Tracker</button>
+        </div>
+      );
+
+      return (
+        <div className="fade-in">
+          <h2 className="text-2xl font-bold mb-2">Generate Takedown Letters</h2>
+          <p className="text-sm text-gray-400 mb-6">Select results you've tracked, pick a legal template, and copy the generated letter.</p>
+
+          <div className="flex items-center justify-between mb-4">
+            <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
+              <input type="checkbox" checked={results.length > 0 && selected.length === results.length} onChange={selectAll}
+                className="w-4 h-4 rounded border-gray-600 accent-blue-500 bg-gray-800" />
+              Select all {results.length} results
+            </label>
+            <span className="text-sm text-gray-500">{selected.length} selected</span>
+          </div>
+
+          <div className="grid gap-2 mb-6">
+            {results.map(r => (
+              <div key={r.id} onClick={() => toggle(r.id)}
+                className={`glass rounded-lg p-3 flex items-center gap-3 cursor-pointer transition-all border ${selected.includes(r.id) ? 'border-blue-500/50 bg-blue-500/5' : 'border-white/5 hover:bg-white/5'}`}>
+                <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 ${selected.includes(r.id) ? 'bg-blue-500 border-blue-500' : 'border-gray-600'}`}>
+                  {selected.includes(r.id) && <Icon name="check" size={12} className="text-white" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{r.title}</p>
+                  <p className="text-xs text-gray-500 truncate">{r.url}</p>
+                </div>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full border ${categoryColors[r.category] || categoryColors.unknown}`}>{categoryLabels[r.category]}</span>
+              </div>
+            ))}
+          </div>
+
+          {selected.length > 0 && (
+            <div className="glass rounded-xl p-5 border border-white/10">
+              <div className="mb-4">
+                <label className="text-sm font-medium mb-2 block">Legal Template</label>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                  {[
+                    { id: 'general', title: 'General Request', desc: 'Best for most sites' },
+                    { id: 'gdpr', title: 'GDPR Article 17', desc: 'EU legal takedown' },
+                    { id: 'ccpa', title: 'CCPA (California)', desc: 'California privacy law' },
+                    { id: 'dmca', title: 'DMCA Takedown', desc: 'Copyright removal' },
+                    { id: 'google', title: 'Google Search', desc: 'Remove from results' },
+                  ].map(t => (
+                    <button key={t.id} onClick={() => setTemplate(t.id)}
+                      className={`p-3 rounded-lg border text-left text-xs transition-all ${template === t.id ? 'border-blue-500 bg-blue-500/10' : 'border-white/10 hover:bg-white/5'}`}>
+                      <div className={`font-semibold ${template === t.id ? 'text-blue-400' : 'text-white'}`}>{t.title}</div>
+                      <div className="text-gray-500 mt-0.5">{t.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-sm font-medium">Generated Letter</label>
+                <button onClick={copy} className={`text-xs flex items-center gap-1.5 px-2 py-1 rounded-lg transition-all ${copied ? 'bg-green-500/20 text-green-400' : 'text-blue-400 hover:bg-blue-500/10'}`}>
+                  <Icon name={copied ? 'check' : 'copy'} size={12} /> {copied ? 'Copied!' : 'Copy'}
+                </button>
+              </div>
+              <textarea className="w-full h-64 bg-black/30 rounded-xl p-4 text-xs font-mono text-gray-300 border border-white/10 focus:border-blue-500/50 focus:outline-none resize-none leading-relaxed" value={filled} readOnly />
+
+              <div className="mt-4 p-3 bg-yellow-500/10 rounded-lg border border-yellow-500/20 text-xs text-yellow-200">
+                <p className="font-semibold mb-1">Important</p>
+                <p className="text-yellow-200/80">Replace bracketed placeholders with your real info before sending. Set a 14-30 day deadline. Keep records of all requests.</p>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    const GuideScreen = () => {
+      const [openIdx, setOpenIdx] = useState(0);
+      return (
+        <div className="fade-in max-w-3xl">
+          <h2 className="text-2xl font-bold mb-2">Complete Guide</h2>
+          <p className="text-sm text-gray-400 mb-6">Everything you need to know about finding and removing your photos from the internet.</p>
+          {GUIDE_SECTIONS.map((s, i) => (
+            <div key={s.title} className="glass rounded-xl mb-3 border border-white/10 overflow-hidden">
+              <button onClick={() => setOpenIdx(openIdx === i ? -1 : i)}
+                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-white/5 transition-colors">
+                <span className="font-semibold text-sm">{s.title}</span>
+                <span className={`text-gray-400 transition-transform ${openIdx === i ? 'rotate-180' : ''}`}>▼</span>
+              </button>
+              {openIdx === i && (
+                <div className="px-5 pb-4 text-sm text-gray-300 whitespace-pre-line leading-relaxed">
+                  {s.content}
+                </div>
+              )}
+            </div>
+          ))}
+
+          <div className="mt-8 glass rounded-xl p-5 border border-white/10">
+            <h3 className="font-semibold text-sm mb-3">Quick Links</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+              {[
+                { label: 'Google Outdated Content Removal', url: 'https://search.google.com/search-console/remove-outdated-content' },
+                { label: 'Google Personal Info Removal', url: 'https://support.google.com/websearch/troubleshooter/9685456' },
+                { label: 'Spokeo Opt-Out', url: 'https://www.spokeo.com/opt_out' },
+                { label: 'BeenVerified Opt-Out', url: 'https://www.beenverified.com/opt-out' },
+                { label: 'Radaris Removal', url: 'https://radaris.com/page/remove' },
+                { label: 'Twitter/X Media Policy', url: 'https://help.twitter.com/en/rules-and-policies/media-policy' },
+              ].map(l => (
+                <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-blue-400 hover:underline">
+                  <Icon name="external" size={12} /> {l.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
 </body>
 </html>
